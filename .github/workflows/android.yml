@@ -32,26 +32,31 @@ jobs:
           mkdir extracted
           unzip -q Smart_Voice_Caller_Source_v1.zip -d extracted
 
+      
       - name: Fix Java Kotlin Target
         run: |
-          APP_FILE=$(find extracted -path '*/app/build.gradle' | head -n 1)
+          APP_FILE=$(find extracted -path '*/app/build.gradle.kts' | head -n 1)
           if [ -z "$APP_FILE" ]; then
-            echo "app/build.gradle not found"
+            echo "app/build.gradle.kts not found"
+            find extracted -type f
             exit 1
           fi
           cat >> "$APP_FILE" <<'EOF'
 
           android {
               compileOptions {
-                  sourceCompatibility JavaVersion.VERSION_17
-                  targetCompatibility JavaVersion.VERSION_17
+                  sourceCompatibility = JavaVersion.VERSION_17
+                  targetCompatibility = JavaVersion.VERSION_17
               }
+          }
+
+          tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach {
               kotlinOptions {
-                  jvmTarget = '17'
+                  jvmTarget = "17"
               }
           }
           EOF
-
+          
  
       - name: Build APK
         run: |
