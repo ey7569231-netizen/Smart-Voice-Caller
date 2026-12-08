@@ -1,0 +1,48 @@
+
+name: Build Smart Voice Caller APK
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'Smart_Voice_Caller_Source_v1.zip'
+      - '.github/workflows/android.yml'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Extract project ZIP
+        run: |
+          mkdir extracted
+          unzip -q Smart_Voice_Caller_Source_v1.zip -d extracted
+          echo "Project extracted"
+
+      - name: Build APK
+        run: |
+          WRAPPER=$(find extracted -type f -name gradlew -print -quit)
+          if [ -z "$WRAPPER" ]; then
+            echo "Gradle wrapper not found"
+            exit 1
+          fi
+          PROJECT_DIR=$(dirname "$WRAPPER")
+          cd "$PROJECT_DIR"
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Smart-Voice-Caller-APK
+          path: extracted/**/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
