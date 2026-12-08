@@ -68,3 +68,10 @@ jobs:
           PROJECT_DIR=$(dirname "$SETTINGS")
           find "$PROJECT_DIR" -type f \( -name build.gradle -o -name build.gradle.kts \) -exec sed -i 's/VERSION_1_8/VERSION_17/g; s/"1\.8"/"17"/g' {} +
           gradle -p "$PROJECT_DIR" assembleDebug
+    - name: Upload APK
+      uses: actions/upload-artifact@v4
+      with:
+        name: Smart-Voice-Caller-APK
+        path: extracted/**/build/outputs/apk/debug/*.apk
+        if-no-files-found: error
+        
