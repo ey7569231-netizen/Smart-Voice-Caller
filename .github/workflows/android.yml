@@ -32,46 +32,51 @@ jobs:
           mkdir extracted
           unzip -q Smart_Voice_Caller_Source_v1.zip -d extracted
 
-      
-      - name: Fix Java Kotlin Target
+      - name: Fix Kotlin JVM Target
+        shell: bash
         run: |
-          APP_FILE=$(find extracted -path '*/app/build.gradle.kts' | head -n 1)
+          set -e
+          APP_FILE=$(find extracted -type f \( -path '*/app/build.gradle' -o -path '*/app/build.gradle.kts' \) | head -n 1)
+
           if [ -z "$APP_FILE" ]; then
-            echo "app/build.gradle.kts not found"
-            find extracted -type f
+            echo "App build.gradle file not found"
             exit 1
           fi
-          cat >> "$APP_FILE" <<'EOF'
 
-          android {
-              compileOptions {
-                  sourceCompatibility = JavaVersion.VERSION_17
-                  targetCompatibility = JavaVersion.VERSION_17
-              }
-          }
+          if [[ "$APP_FILE" == *.kts ]]; then
+            cat >> "$APP_FILE" <<'EOF'
 
           tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach {
               kotlinOptions {
-                  jvmTarget = "17"
+                  jvmTarget = "1.8"
               }
           }
           EOF
-          
- 
+          else
+            cat >> "$APP_FILE" <<'EOF'
+
+          tasks.withType(org.jetbrains.kotlin.gradle.tasks.KotlinCompile).configureEach {
+              kotlinOptions {
+                  jvmTarget = "1.8"
+              }
+          }
+          EOF
+          fi
+
       - name: Build APK
         run: |
-          SETTINGS=$(find extracted -type f \( -name settings.gradle -o -name settings.gradle.kts \) -print -quit)
+          SETTINGS=$(find extracted -type f \( -name settings.gradle -o -name settings.gradle.kts \) | head -n 1)
           if [ -z "$SETTINGS" ]; then
             echo "Gradle settings file not found"
             exit 1
           fi
           PROJECT_DIR=$(dirname "$SETTINGS")
-          find "$PROJECT_DIR" -type f \( -name build.gradle -o -name build.gradle.kts \) -exec sed -i 's/VERSION_1_8/VERSION_17/g; s/"1\.8"/"17"/g' {} +
           gradle -p "$PROJECT_DIR" assembleDebug
-    - name: Upload APK
-      uses: actions/upload-artifact@v4
-      with:
-        name: Smart-Voice-Caller-APK
-        path: extracted/**/build/outputs/apk/debug/*.apk
-        if-no-files-found: error
-        
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Smart-Voice-Caller-APK
+          path: extracted/**/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          
